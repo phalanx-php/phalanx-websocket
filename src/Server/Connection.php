@@ -13,11 +13,6 @@ use Phalanx\Scope\Subscription;
 use Phalanx\Supervisor\TaskHandle;
 use Phalanx\Supervisor\WaitReason;
 use Phalanx\WebSocket\Runtime\Identity\WebSocketEventSid;
-use Phalanx\WebSocket\WsCloseCode;
-use Phalanx\WebSocket\WsConfig;
-use Phalanx\WebSocket\WsConnection;
-use Phalanx\WebSocket\WsGateway;
-use Phalanx\WebSocket\WsMessage;
 use Swoole\Http\Response as SwooleHttpResponse;
 use Swoole\WebSocket\Frame;
 use Throwable;
@@ -25,13 +20,13 @@ use Throwable;
 /**
  * Server-side WebSocket session runtime.
  *
- * Bridges an existing {@see WsConnection} (the user-facing handle) to an
+ * Bridges an existing {@see \Phalanx\WebSocket\Connection} (the user-facing handle) to an
  * upgraded {@see SwooleHttpResponse} via supervised reader/writer/ping
- * coroutines. Reader feeds {@see WsConnection::$inbound}; writer drains
- * {@see WsConnection::$outbound} and pushes frames to the Swoole
+ * coroutines. Reader feeds {@see \Phalanx\WebSocket\Connection::$inbound}; writer drains
+ * {@see \Phalanx\WebSocket\Connection::$outbound} and pushes frames to the Swoole
  * response. Close is idempotent and unregisters from the gateway.
  */
-final class WsServerConnection
+final class Connection
 {
     private(set) bool $closing = false;
 
@@ -51,11 +46,11 @@ final class WsServerConnection
     public function __construct(
         ExecutionScope $scope,
         private readonly SwooleHttpResponse $target,
-        private readonly WsConfig $config,
-        private readonly WsConnection $connection,
+        private readonly \Phalanx\WebSocket\Config $config,
+        private readonly \Phalanx\WebSocket\Connection $connection,
         private readonly ManagedResourceHandle $resource,
         private readonly ManagedResourceRegistry $resources,
-        private readonly WsGateway $gateway,
+        private readonly \Phalanx\WebSocket\Gateway $gateway,
         private readonly string $host,
     ) {
         $gateway->register($connection);
@@ -84,10 +79,10 @@ final class WsServerConnection
                             continue;
                         }
 
-                        $message = WsMessage::fromFrame($frame);
+                        $message = \Phalanx\WebSocket\Message::fromFrame($frame);
 
                         if (strlen($message->payload) > $config->maxFrameSize) {
-                            $self->close(WsCloseCode::MessageTooBig);
+                            $self->close(\Phalanx\WebSocket\CloseCode::MessageTooBig);
 
                             return;
                         }
@@ -113,7 +108,7 @@ final class WsServerConnection
                 try {
                     foreach ($bridge->outbound->consume() as $message) {
                         $ws->throwIfCancelled();
-                        if (!($message instanceof WsMessage)) {
+                        if (!($message instanceof \Phalanx\WebSocket\Message)) {
                             continue;
                         }
 
@@ -150,7 +145,7 @@ final class WsServerConnection
         });
     }
 
-    public function close(WsCloseCode $code = WsCloseCode::Normal, string $reason = ''): void
+    public function close(\Phalanx\WebSocket\CloseCode $code = \Phalanx\WebSocket\CloseCode::Normal, string $reason = ''): void
     {
         if ($this->closing) {
             return;

@@ -6,7 +6,7 @@ namespace Phalanx\WebSocket;
 
 use Phalanx\Handler\HandlerConfig;
 
-final class WsConfig extends HandlerConfig
+final class Config extends HandlerConfig
 {
     /**
      * @param list<string> $subprotocols

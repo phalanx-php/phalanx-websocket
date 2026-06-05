@@ -5,38 +5,31 @@ declare(strict_types=1);
 namespace Phalanx\WebSocket\Tests\Unit;
 
 use Phalanx\Application;
-use Phalanx\WebSocket\Client\WsClient;
-use Phalanx\WebSocket\Client\WsClientConfig;
-use Phalanx\WebSocket\WebSocket;
-use Phalanx\WebSocket\Server\WsServerUpgrade;
-use Phalanx\WebSocket\WsGateway;
-use Phalanx\WebSocket\WsRouteGroup;
 use Phalanx\Http\RouteGroup;
-use Phalanx\Http\HttpRunner;
 use Phalanx\Supervisor\InProcessLedger;
 use Phalanx\Testing\TestScope;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-final class WebSocketFacadeTest extends TestCase
+final class FacadeTest extends TestCase
 {
     #[Test]
     public function servicesRegisterGatewayClientAndClientConfig(): void
     {
-        $clientConfig = new WsClientConfig(connectTimeout: 1.5);
-        $bundle = WebSocket::services($clientConfig);
+        $clientConfig = new \Phalanx\WebSocket\Client\Config(connectTimeout: 1.5);
+        $bundle = \Phalanx\WebSocket\Facade::services($clientConfig);
 
         $result = [];
 
         TestScope::compile(services: static function ($services, $context) use ($bundle): void { $bundle->services($services, $context); })
             ->shutdownAfterRun()
             ->run(static function ($scope) use (&$result): void {
-                $resolvedConfig = $scope->service(WsClientConfig::class);
-                $client = WebSocket::client($scope);
+                $resolvedConfig = $scope->service(\Phalanx\WebSocket\Client\Config::class);
+                $client = \Phalanx\WebSocket\Facade::client($scope);
 
-                self::assertInstanceOf(WsGateway::class, WebSocket::gateway($scope));
-                self::assertInstanceOf(WsClient::class, $client);
-                self::assertInstanceOf(WsClientConfig::class, $resolvedConfig);
+                self::assertInstanceOf(\Phalanx\WebSocket\Gateway::class, \Phalanx\WebSocket\Facade::gateway($scope));
+                self::assertInstanceOf(\Phalanx\WebSocket\Client::class, $client);
+                self::assertInstanceOf(\Phalanx\WebSocket\Client\Config::class, $resolvedConfig);
 
                 $result = [
                     'connectTimeout' => $resolvedConfig->connectTimeout,
@@ -51,9 +44,9 @@ final class WebSocketFacadeTest extends TestCase
     #[Test]
     public function servicesAreIdempotentAndKeepTheFirstConfiguration(): void
     {
-        $first = new WsClientConfig(connectTimeout: 7.5);
-        $firstBundle = WebSocket::services($first);
-        $secondBundle = WebSocket::services();
+        $first = new \Phalanx\WebSocket\Client\Config(connectTimeout: 7.5);
+        $firstBundle = \Phalanx\WebSocket\Facade::services($first);
+        $secondBundle = \Phalanx\WebSocket\Facade::services();
 
         $result = null;
 
@@ -65,7 +58,7 @@ final class WebSocketFacadeTest extends TestCase
         )
             ->shutdownAfterRun()
             ->run(static function ($scope) use (&$result): void {
-                $result = $scope->service(WsClientConfig::class)->connectTimeout;
+                $result = $scope->service(\Phalanx\WebSocket\Client\Config::class)->connectTimeout;
             });
 
         self::assertSame(7.5, $result);
@@ -75,23 +68,23 @@ final class WebSocketFacadeTest extends TestCase
     public function installRegistersWebSocketUpgradeOnRunner(): void
     {
         $app = Application::starting()
-            ->providers(WebSocket::services())
+            ->providers(\Phalanx\WebSocket\Facade::services())
             ->withLedger(new InProcessLedger())
             ->compile()
             ->startup();
 
         try {
-            $runner = HttpRunner::from($app)->withRoutes(RouteGroup::of([]));
+            $runner = \Phalanx\Http\Runner::from($app)->withRoutes(RouteGroup::of([]));
 
-            self::assertNull($runner->upgrades()->resolve(WebSocket::UPGRADE_TOKEN));
-            self::assertNotContains(WebSocket::UPGRADE_TOKEN, $runner->upgrades()->tokens());
+            self::assertNull($runner->upgrades()->resolve(\Phalanx\WebSocket\Facade::UPGRADE_TOKEN));
+            self::assertNotContains(\Phalanx\WebSocket\Facade::UPGRADE_TOKEN, $runner->upgrades()->tokens());
 
-            WebSocket::install($runner, $app, WsRouteGroup::of([], new WsGateway()));
+            \Phalanx\WebSocket\Facade::install($runner, $app, \Phalanx\WebSocket\RouteGroup::of([], new \Phalanx\WebSocket\Gateway()));
 
-            self::assertContains(WebSocket::UPGRADE_TOKEN, $runner->upgrades()->tokens());
+            self::assertContains(\Phalanx\WebSocket\Facade::UPGRADE_TOKEN, $runner->upgrades()->tokens());
             self::assertInstanceOf(
-                WsServerUpgrade::class,
-                $runner->upgrades()->resolve(WebSocket::UPGRADE_TOKEN),
+                \Phalanx\WebSocket\Server\Upgrade::class,
+                $runner->upgrades()->resolve(\Phalanx\WebSocket\Facade::UPGRADE_TOKEN),
             );
         } finally {
             $app->shutdown();

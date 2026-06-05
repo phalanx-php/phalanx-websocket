@@ -6,12 +6,12 @@ namespace Phalanx\WebSocket;
 
 use WeakMap;
 
-final class WsGateway
+final class Gateway
 {
-    /** @var WeakMap<WsConnection, list<string>> */
+    /** @var WeakMap<\Phalanx\WebSocket\Connection, list<string>> */
     private WeakMap $connections;
 
-    /** @var array<string, WeakMap<WsConnection, true>> */
+    /** @var array<string, WeakMap<\Phalanx\WebSocket\Connection, true>> */
     private array $topics = [];
 
     public function __construct()
@@ -19,12 +19,12 @@ final class WsGateway
         $this->connections = new WeakMap();
     }
 
-    public function register(WsConnection $conn): void
+    public function register(\Phalanx\WebSocket\Connection $conn): void
     {
         $this->connections[$conn] = [];
     }
 
-    public function unregister(WsConnection $conn): void
+    public function unregister(\Phalanx\WebSocket\Connection $conn): void
     {
         $topics = $this->connections[$conn] ?? [];
 
@@ -39,13 +39,13 @@ final class WsGateway
         unset($this->connections[$conn]);
     }
 
-    public function subscribe(WsConnection $conn, string ...$topics): void
+    public function subscribe(\Phalanx\WebSocket\Connection $conn, string ...$topics): void
     {
         $current = $this->connections[$conn] ?? [];
 
         foreach ($topics as $topic) {
             if (!isset($this->topics[$topic])) {
-                /** @var WeakMap<WsConnection, true> $topicMap */
+                /** @var WeakMap<\Phalanx\WebSocket\Connection, true> $topicMap */
                 $topicMap = new WeakMap();
                 $this->topics[$topic] = $topicMap;
             }
@@ -60,7 +60,7 @@ final class WsGateway
         $this->connections[$conn] = $current;
     }
 
-    public function unsubscribe(WsConnection $conn, string ...$topics): void
+    public function unsubscribe(\Phalanx\WebSocket\Connection $conn, string ...$topics): void
     {
         $current = $this->connections[$conn] ?? [];
 
@@ -84,8 +84,8 @@ final class WsGateway
 
     public function publish(
         string $topic,
-        WsMessage $msg,
-        ?WsConnection $exclude = null,
+        \Phalanx\WebSocket\Message $msg,
+        ?\Phalanx\WebSocket\Connection $exclude = null,
     ): void {
         $subscribers = $this->topics[$topic] ?? null;
 
@@ -102,7 +102,7 @@ final class WsGateway
         }
     }
 
-    public function broadcast(WsMessage $msg, ?WsConnection $exclude = null): void
+    public function broadcast(\Phalanx\WebSocket\Message $msg, ?\Phalanx\WebSocket\Connection $exclude = null): void
     {
         foreach ($this->connections as $conn => $_) {
             if ($conn === $exclude || !$conn->isOpen) {

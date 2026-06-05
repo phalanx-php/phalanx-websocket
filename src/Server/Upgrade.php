@@ -9,9 +9,6 @@ use Phalanx\Cancellation\CancellationToken;
 use Phalanx\Cancellation\Cancelled;
 use Phalanx\Handler\HandlerResolver;
 use Phalanx\Http\ExecutionContext as HttpExecutionContext;
-use Phalanx\Http\Http\Upgrade\HttpUpgradeable;
-use Phalanx\Http\HttpRequestDiagnostics;
-use Phalanx\Http\HttpRequestResource;
 use Phalanx\Http\QueryParams;
 use Phalanx\Http\RequestContext;
 use Phalanx\Http\RouteConfig;
@@ -22,31 +19,26 @@ use Phalanx\Scope\ExecutionLifecycleScope;
 use Phalanx\WebSocket\ExecutionContext as WsExecutionContext;
 use Phalanx\WebSocket\Runtime\Identity\WebSocketEventSid;
 use Phalanx\WebSocket\Runtime\Identity\WebSocketResourceSid;
-use Phalanx\WebSocket\WsConfig;
-use Phalanx\WebSocket\WsConnection;
-use Phalanx\WebSocket\WsGateway;
-use Phalanx\WebSocket\WsRouteConfig;
-use Phalanx\WebSocket\WsRouteGroup;
 use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
 use Swoole\Http\Response as SwooleHttpResponse;
 use Throwable;
 
 /**
- * WebSocket-side {@see HttpUpgradeable} implementation.
+ * WebSocket-side {@see \Phalanx\Http\Upgrade\Upgradeable} implementation.
  *
  * Once `$target->upgrade()` returns true the underlying connection is in
  * WebSocket protocol state at the Swoole C layer; sending an HTTP
  * response back is undefined. Therefore any post-handshake exception is
  * converted to a terminal-resource state and a clean return — never
- * propagated back to Http.
+ * propagated back to HTTP.
  */
-final class WsServerUpgrade implements HttpUpgradeable
+final class Upgrade implements \Phalanx\Http\Upgrade\Upgradeable
 {
     public function __construct(
-        private AppHost $app,
-        private WsRouteGroup $routes,
-        private WsGateway $gateway,
+        private readonly AppHost $app,
+        private readonly \Phalanx\WebSocket\RouteGroup $routes,
+        private readonly \Phalanx\WebSocket\Gateway $gateway,
         private(set) RouteMatcher $routeMatcher = new RouteMatcher(),
     ) {
     }
@@ -54,7 +46,7 @@ final class WsServerUpgrade implements HttpUpgradeable
     public function upgrade(
         ServerRequestInterface $request,
         SwooleHttpResponse $target,
-        HttpRequestResource $requestResource,
+        \Phalanx\Http\RequestResource $requestResource,
     ): ManagedResourceHandle {
         $resources = $this->app->runtime()->memory->resources;
 
@@ -63,8 +55,8 @@ final class WsServerUpgrade implements HttpUpgradeable
         if (!$sessionScope instanceof ExecutionLifecycleScope) {
             throw new RuntimeException('createScope() must return ExecutionLifecycleScope');
         }
-        $sessionScope->bindScopedInstance(HttpRequestResource::class, $requestResource, inherit: true);
-        $sessionScope->bindScopedInstance(HttpRequestDiagnostics::class, new HttpRequestDiagnostics(), inherit: true);
+        $sessionScope->bindScopedInstance(\Phalanx\Http\RequestResource::class, $requestResource, inherit: true);
+        $sessionScope->bindScopedInstance(\Phalanx\Http\RequestDiagnostics::class, new \Phalanx\Http\RequestDiagnostics(), inherit: true);
 
         $routeScope = new HttpExecutionContext(
             $sessionScope,
@@ -90,9 +82,9 @@ final class WsServerUpgrade implements HttpUpgradeable
         }
 
         $handler = $match->handler;
-        $wsConfig = $handler->config instanceof WsRouteConfig
+        $wsConfig = $handler->config instanceof \Phalanx\WebSocket\RouteConfig
             ? $handler->config->wsConfig
-            : new WsConfig();
+            : new \Phalanx\WebSocket\Config();
 
         $params = $match->scope->params;
 
@@ -131,11 +123,11 @@ final class WsServerUpgrade implements HttpUpgradeable
             },
         );
 
-        $connection = new WsConnection($wsHandle->id);
+        $connection = new \Phalanx\WebSocket\Connection($wsHandle->id);
 
         $sessionScopeForHandler = $match->scope;
 
-        $server = new WsServerConnection(
+        $server = new \Phalanx\WebSocket\Server\Connection(
             scope: $sessionScopeForHandler,
             target: $target,
             config: $wsConfig,

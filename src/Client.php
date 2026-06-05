@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Phalanx\WebSocket\Client;
+namespace Phalanx\WebSocket;
 
 use Phalanx\Cancellation\Cancelled;
 use Phalanx\Runtime\Memory\ManagedResourceHandle;
@@ -23,18 +23,18 @@ use Throwable;
  * cancellation, managed-resource lifecycle, Stream backpressure, and
  * supervised reader/writer/ping coroutines.
  */
-class WsClient
+class Client
 {
     public function __construct(
-        private readonly WsClientConfig $config = new WsClientConfig(),
+        private readonly \Phalanx\WebSocket\Client\Config $config = new \Phalanx\WebSocket\Client\Config(),
     ) {
     }
 
     public function connect(
         ExecutionScope $scope,
         string $url,
-        ?WsClientConfig $config = null,
-    ): WsClientConnectionHandle {
+        ?\Phalanx\WebSocket\Client\Config $config = null,
+    ): \Phalanx\WebSocket\Client\ConnectionHandle {
         $config ??= $this->config;
         $parsed = self::parseUrl($url);
 
@@ -57,7 +57,7 @@ class WsClient
             );
 
             if ($upgraded !== true) {
-                throw new WsClientException(sprintf(
+                throw new \Phalanx\WebSocket\Client\Exception(sprintf(
                     'WebSocket upgrade failed for %s (status=%d errCode=%d errMsg=%s)',
                     $url,
                     $client->statusCode,
@@ -96,12 +96,12 @@ class WsClient
             } catch (Throwable) {
             }
 
-            throw $e instanceof WsClientException
+            throw $e instanceof \Phalanx\WebSocket\Client\Exception
                 ? $e
-                : new WsClientException($e->getMessage(), 0, $e);
+                : new \Phalanx\WebSocket\Client\Exception($e->getMessage(), 0, $e);
         }
 
-        return new WsClientConnectionHandle(
+        return new \Phalanx\WebSocket\Client\ConnectionHandle(
             scope: $scope,
             client: $client,
             config: $config,
@@ -115,12 +115,12 @@ class WsClient
     {
         $parts = parse_url($url);
         if ($parts === false || !isset($parts['host'])) {
-            throw new WsClientException("Invalid WebSocket URL: {$url}");
+            throw new \Phalanx\WebSocket\Client\Exception("Invalid WebSocket URL: {$url}");
         }
 
         $scheme = strtolower($parts['scheme'] ?? 'ws');
         if ($scheme !== 'ws' && $scheme !== 'wss') {
-            throw new WsClientException("Unsupported WebSocket scheme: {$scheme}");
+            throw new \Phalanx\WebSocket\Client\Exception("Unsupported WebSocket scheme: {$scheme}");
         }
 
         $ssl = $scheme === 'wss';

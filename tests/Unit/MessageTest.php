@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Phalanx\WebSocket\Tests\Unit;
 
-use Phalanx\WebSocket\WsCloseCode;
-use Phalanx\WebSocket\WsMessage;
+use Phalanx\WebSocket\CloseCode;
+use Phalanx\WebSocket\Message;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Swoole\WebSocket\Frame;
@@ -15,7 +15,7 @@ final class WsMessageTest extends TestCase
     #[Test]
     public function textFactoryCreatesTextMessage(): void
     {
-        $msg = WsMessage::text('hello');
+        $msg = \Phalanx\WebSocket\Message::text('hello');
 
         $this->assertSame('hello', $msg->payload);
         $this->assertSame(SWOOLE_WEBSOCKET_OPCODE_TEXT, $msg->opcode);
@@ -30,7 +30,7 @@ final class WsMessageTest extends TestCase
     public function binaryFactoryCreatesBinaryMessage(): void
     {
         $data = random_bytes(16);
-        $msg = WsMessage::binary($data);
+        $msg = \Phalanx\WebSocket\Message::binary($data);
 
         $this->assertSame($data, $msg->payload);
         $this->assertTrue($msg->isBinary);
@@ -40,10 +40,10 @@ final class WsMessageTest extends TestCase
     #[Test]
     public function closeFactoryEncodesCodeAndReason(): void
     {
-        $msg = WsMessage::close(WsCloseCode::Normal, 'goodbye');
+        $msg = \Phalanx\WebSocket\Message::close(\Phalanx\WebSocket\CloseCode::Normal, 'goodbye');
 
         $this->assertTrue($msg->isClose);
-        $this->assertSame(WsCloseCode::Normal, $msg->closeCode);
+        $this->assertSame(\Phalanx\WebSocket\CloseCode::Normal, $msg->closeCode);
 
         $decoded = unpack('n', substr($msg->payload, 0, 2));
         $this->assertIsArray($decoded);
@@ -54,15 +54,15 @@ final class WsMessageTest extends TestCase
     #[Test]
     public function closeFactoryDefaultsToNormal(): void
     {
-        $msg = WsMessage::close();
+        $msg = \Phalanx\WebSocket\Message::close();
 
-        $this->assertSame(WsCloseCode::Normal, $msg->closeCode);
+        $this->assertSame(\Phalanx\WebSocket\CloseCode::Normal, $msg->closeCode);
     }
 
     #[Test]
     public function pingFactoryCreatesPing(): void
     {
-        $msg = WsMessage::ping('heartbeat');
+        $msg = \Phalanx\WebSocket\Message::ping('heartbeat');
 
         $this->assertTrue($msg->isPing);
         $this->assertSame('heartbeat', $msg->payload);
@@ -71,7 +71,7 @@ final class WsMessageTest extends TestCase
     #[Test]
     public function pongFactoryCreatesPong(): void
     {
-        $msg = WsMessage::pong('heartbeat');
+        $msg = \Phalanx\WebSocket\Message::pong('heartbeat');
 
         $this->assertTrue($msg->isPong);
         $this->assertSame('heartbeat', $msg->payload);
@@ -80,7 +80,7 @@ final class WsMessageTest extends TestCase
     #[Test]
     public function decodeDecodesTextPayload(): void
     {
-        $msg = WsMessage::text('{"type":"chat","body":"hi"}');
+        $msg = \Phalanx\WebSocket\Message::text('{"type":"chat","body":"hi"}');
 
         $data = $msg->decode();
 
@@ -91,7 +91,7 @@ final class WsMessageTest extends TestCase
     #[Test]
     public function decodeThrowsOnInvalidPayload(): void
     {
-        $msg = WsMessage::text('not json');
+        $msg = \Phalanx\WebSocket\Message::text('not json');
 
         $this->expectException(\JsonException::class);
         $msg->decode();
@@ -100,7 +100,7 @@ final class WsMessageTest extends TestCase
     #[Test]
     public function toFrameProducesValidFrame(): void
     {
-        $msg = WsMessage::text('test');
+        $msg = \Phalanx\WebSocket\Message::text('test');
         $frame = $msg->toFrame();
 
         $this->assertInstanceOf(Frame::class, $frame);
@@ -112,9 +112,9 @@ final class WsMessageTest extends TestCase
     #[Test]
     public function fromFrameRoundTripsText(): void
     {
-        $original = WsMessage::text('round trip');
+        $original = \Phalanx\WebSocket\Message::text('round trip');
         $frame = $original->toFrame();
-        $restored = WsMessage::fromFrame($frame);
+        $restored = \Phalanx\WebSocket\Message::fromFrame($frame);
 
         $this->assertSame($original->payload, $restored->payload);
         $this->assertSame($original->opcode, $restored->opcode);
@@ -124,8 +124,8 @@ final class WsMessageTest extends TestCase
     #[Test]
     public function fromFrameCreatesDistinctOwnedMessages(): void
     {
-        $first = WsMessage::fromFrame(WsMessage::text('first')->toFrame());
-        $second = WsMessage::fromFrame(WsMessage::text('second')->toFrame());
+        $first = \Phalanx\WebSocket\Message::fromFrame(\Phalanx\WebSocket\Message::text('first')->toFrame());
+        $second = \Phalanx\WebSocket\Message::fromFrame(\Phalanx\WebSocket\Message::text('second')->toFrame());
 
         $this->assertNotSame(spl_object_id($first), spl_object_id($second));
         $this->assertSame('first', $first->payload);
@@ -141,10 +141,10 @@ final class WsMessageTest extends TestCase
         $closeFrame->flags = SWOOLE_WEBSOCKET_FLAG_FIN;
         $closeFrame->finish = true;
 
-        $msg = WsMessage::fromFrame($closeFrame);
+        $msg = \Phalanx\WebSocket\Message::fromFrame($closeFrame);
 
         $this->assertTrue($msg->isClose);
-        $this->assertSame(WsCloseCode::GoingAway, $msg->closeCode);
+        $this->assertSame(\Phalanx\WebSocket\CloseCode::GoingAway, $msg->closeCode);
         $this->assertSame('going away', $msg->payload);
     }
 
@@ -157,7 +157,7 @@ final class WsMessageTest extends TestCase
         $closeFrame->flags = SWOOLE_WEBSOCKET_FLAG_FIN;
         $closeFrame->finish = true;
 
-        $msg = WsMessage::fromFrame($closeFrame);
+        $msg = \Phalanx\WebSocket\Message::fromFrame($closeFrame);
 
         $this->assertTrue($msg->isClose);
         $this->assertNull($msg->closeCode);
@@ -173,7 +173,7 @@ final class WsMessageTest extends TestCase
         $closeFrame->flags = SWOOLE_WEBSOCKET_FLAG_FIN;
         $closeFrame->finish = true;
 
-        $msg = WsMessage::fromFrame($closeFrame);
+        $msg = \Phalanx\WebSocket\Message::fromFrame($closeFrame);
 
         $this->assertTrue($msg->isClose);
         $this->assertNull($msg->closeCode);
@@ -189,7 +189,7 @@ final class WsMessageTest extends TestCase
         $closeFrame->flags = SWOOLE_WEBSOCKET_FLAG_FIN;
         $closeFrame->finish = true;
 
-        $msg = WsMessage::fromFrame($closeFrame);
+        $msg = \Phalanx\WebSocket\Message::fromFrame($closeFrame);
 
         $this->assertTrue($msg->isClose);
         $this->assertNull($msg->closeCode);

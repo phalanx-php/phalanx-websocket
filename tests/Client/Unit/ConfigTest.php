@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Phalanx\WebSocket\Client\Tests\Unit;
 
-use Phalanx\WebSocket\Client\WsClientConfig;
+use Phalanx\WebSocket\Client\Config;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -13,7 +13,7 @@ final class WsClientConfigTest extends TestCase
     #[Test]
     public function defaultValues(): void
     {
-        $config = WsClientConfig::default();
+        $config = \Phalanx\WebSocket\Client\Config::default();
 
         $this->assertSame(5.0, $config->connectTimeout);
         $this->assertSame(1.0, $config->recvTimeout);
@@ -27,7 +27,7 @@ final class WsClientConfigTest extends TestCase
     #[Test]
     public function withConnectTimeoutReturnsNewInstance(): void
     {
-        $original = WsClientConfig::default();
+        $original = \Phalanx\WebSocket\Client\Config::default();
         $modified = $original->withConnectTimeout(10.0);
 
         $this->assertNotSame($original, $modified);
@@ -38,7 +38,7 @@ final class WsClientConfigTest extends TestCase
     #[Test]
     public function withRecvTimeoutReturnsNewInstance(): void
     {
-        $original = WsClientConfig::default();
+        $original = \Phalanx\WebSocket\Client\Config::default();
         $modified = $original->withRecvTimeout(2.5);
 
         $this->assertNotSame($original, $modified);
@@ -49,7 +49,7 @@ final class WsClientConfigTest extends TestCase
     #[Test]
     public function withMaxMessageSizeReturnsNewInstance(): void
     {
-        $original = WsClientConfig::default();
+        $original = \Phalanx\WebSocket\Client\Config::default();
         $modified = $original->withMaxMessageSize(1024 * 1024);
 
         $this->assertNotSame($original, $modified);
@@ -60,7 +60,7 @@ final class WsClientConfigTest extends TestCase
     #[Test]
     public function withMaxFrameSizeReturnsNewInstance(): void
     {
-        $original = WsClientConfig::default();
+        $original = \Phalanx\WebSocket\Client\Config::default();
         $modified = $original->withMaxFrameSize(32768);
 
         $this->assertNotSame($original, $modified);
@@ -71,7 +71,7 @@ final class WsClientConfigTest extends TestCase
     #[Test]
     public function withPingIntervalReturnsNewInstance(): void
     {
-        $original = WsClientConfig::default();
+        $original = \Phalanx\WebSocket\Client\Config::default();
         $modified = $original->withPingInterval(60.0);
 
         $this->assertNotSame($original, $modified);
@@ -82,7 +82,7 @@ final class WsClientConfigTest extends TestCase
     #[Test]
     public function withInboundBufferSizeReturnsNewInstance(): void
     {
-        $original = WsClientConfig::default();
+        $original = \Phalanx\WebSocket\Client\Config::default();
         $modified = $original->withInboundBufferSize(256);
 
         $this->assertNotSame($original, $modified);
@@ -93,7 +93,7 @@ final class WsClientConfigTest extends TestCase
     #[Test]
     public function withWriteQueueSizeReturnsNewInstance(): void
     {
-        $original = WsClientConfig::default();
+        $original = \Phalanx\WebSocket\Client\Config::default();
         $modified = $original->withWriteQueueSize(256);
 
         $this->assertNotSame($original, $modified);
@@ -104,7 +104,7 @@ final class WsClientConfigTest extends TestCase
     #[Test]
     public function buildersAreChainable(): void
     {
-        $config = WsClientConfig::default()
+        $config = \Phalanx\WebSocket\Client\Config::default()
             ->withConnectTimeout(10.0)
             ->withRecvTimeout(0.5)
             ->withPingInterval(15.0)

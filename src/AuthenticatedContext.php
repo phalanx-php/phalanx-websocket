@@ -6,7 +6,7 @@ namespace Phalanx\WebSocket;
 
 use Phalanx\Auth\AuthContext;
 
-interface AuthWsContext extends WsContext
+interface AuthenticatedContext extends \Phalanx\WebSocket\Context
 {
     public AuthContext $auth { get; }
 }

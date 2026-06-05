@@ -14,8 +14,6 @@ use Phalanx\Stream\Channel;
 use Phalanx\Supervisor\TaskHandle;
 use Phalanx\Supervisor\WaitReason;
 use Phalanx\WebSocket\Runtime\Identity\WebSocketEventSid;
-use Phalanx\WebSocket\WsCloseCode;
-use Phalanx\WebSocket\WsMessage;
 use Swoole\Coroutine\Http\Client as SwooleHttpClient;
 use Swoole\WebSocket\Frame;
 use Throwable;
@@ -28,7 +26,7 @@ use Throwable;
  * which is registered as the owning scope's disposer so a timed-out parent
  * cannot leak the underlying socket.
  */
-final class WsClientConnectionHandle
+final class ConnectionHandle
 {
     private(set) bool $closing = false;
 
@@ -54,7 +52,7 @@ final class WsClientConnectionHandle
     public function __construct(
         ExecutionScope $scope,
         private readonly SwooleHttpClient $client,
-        private readonly WsClientConfig $config,
+        private readonly \Phalanx\WebSocket\Client\Config $config,
         private readonly ManagedResourceHandle $resource,
         private readonly string $host,
     ) {
@@ -90,7 +88,7 @@ final class WsClientConnectionHandle
                             continue;
                         }
 
-                        $message = WsMessage::fromFrame($frame);
+                        $message = \Phalanx\WebSocket\Message::fromFrame($frame);
 
                         $inbound->emit($message);
 
@@ -113,7 +111,7 @@ final class WsClientConnectionHandle
                 try {
                     foreach ($writes->consume() as $message) {
                         $ws->throwIfCancelled();
-                        if (!($message instanceof WsMessage)) {
+                        if (!($message instanceof \Phalanx\WebSocket\Message)) {
                             continue;
                         }
 
@@ -139,7 +137,7 @@ final class WsClientConnectionHandle
         $this->pingSubscription = $scope->periodic(
             Mark::s($config->pingInterval),
             static function () use ($writes): void {
-                $writes->tryEmit(WsMessage::ping());
+                $writes->tryEmit(\Phalanx\WebSocket\Message::ping());
             },
         );
 
@@ -148,16 +146,16 @@ final class WsClientConnectionHandle
         });
     }
 
-    /** @return iterable<WsMessage> */
+    /** @return iterable<\Phalanx\WebSocket\Message> */
     public function messages(): iterable
     {
         yield from $this->inbound->consume();
     }
 
-    public function send(WsMessage $message): void
+    public function send(\Phalanx\WebSocket\Message $message): void
     {
         if ($this->closing || $this->closed) {
-            throw new WsClientException('WebSocket connection is closing or closed.');
+            throw new \Phalanx\WebSocket\Client\Exception('WebSocket connection is closing or closed.');
         }
         if (!$this->writes->tryEmit($message)) {
             try {
@@ -167,38 +165,38 @@ final class WsClientConnectionHandle
             } catch (Throwable) {
             }
 
-            throw new WsClientException('Write queue full; dropping message.');
+            throw new \Phalanx\WebSocket\Client\Exception('Write queue full; dropping message.');
         }
     }
 
     public function sendText(string $payload): void
     {
-        $this->send(WsMessage::text($payload));
+        $this->send(\Phalanx\WebSocket\Message::text($payload));
     }
 
     public function sendBinary(string $payload): void
     {
-        $this->send(WsMessage::binary($payload));
+        $this->send(\Phalanx\WebSocket\Message::binary($payload));
     }
 
     public function sendJson(mixed $data, int $flags = 0): void
     {
-        $this->send(WsMessage::json($data, $flags));
+        $this->send(\Phalanx\WebSocket\Message::json($data, $flags));
     }
 
     public function ping(string $payload = ''): void
     {
-        $this->send(WsMessage::ping($payload));
+        $this->send(\Phalanx\WebSocket\Message::ping($payload));
     }
 
-    public function close(WsCloseCode $code = WsCloseCode::Normal, string $reason = ''): void
+    public function close(\Phalanx\WebSocket\CloseCode $code = \Phalanx\WebSocket\CloseCode::Normal, string $reason = ''): void
     {
         if ($this->closing) {
             return;
         }
         $this->closing = true;
 
-        $this->writes->tryEmit(WsMessage::close($code, $reason));
+        $this->writes->tryEmit(\Phalanx\WebSocket\Message::close($code, $reason));
 
         if (!$this->pingSubscription->cancelled) {
             $this->pingSubscription->cancel();
@@ -247,6 +245,6 @@ final class WsClientConnectionHandle
             throw $cancelled;
         } catch (Throwable) {
         }
-        $this->close(WsCloseCode::AbnormalClosure, 'write_failed');
+        $this->close(\Phalanx\WebSocket\CloseCode::AbnormalClosure, 'write_failed');
     }
 }

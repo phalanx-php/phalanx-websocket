@@ -8,10 +8,10 @@ use Phalanx\Http\RouteParams;
 use Phalanx\Scope\ExecutionScope;
 use Psr\Http\Message\ServerRequestInterface;
 
-interface WsContext extends ExecutionScope
+interface Context extends ExecutionScope
 {
-    public WsConnection $connection { get; }
-    public WsConfig $config { get; }
+    public \Phalanx\WebSocket\Connection $connection { get; }
+    public \Phalanx\WebSocket\Config $config { get; }
     public ServerRequestInterface $request { get; }
     public RouteParams $params { get; }
 }

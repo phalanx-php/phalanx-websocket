@@ -6,7 +6,7 @@ namespace Phalanx\WebSocket;
 
 use Swoole\WebSocket\Frame;
 
-final class WsMessage
+final class Message
 {
     public bool $isText {
         get => $this->opcode === SWOOLE_WEBSOCKET_OPCODE_TEXT;
@@ -31,7 +31,7 @@ final class WsMessage
     public function __construct(
         private(set) string $payload,
         private(set) int $opcode,
-        private(set) ?WsCloseCode $closeCode = null,
+        private(set) ?\Phalanx\WebSocket\CloseCode $closeCode = null,
     ) {
     }
 
@@ -46,7 +46,7 @@ final class WsMessage
     }
 
     public static function close(
-        WsCloseCode $code = WsCloseCode::Normal,
+        \Phalanx\WebSocket\CloseCode $code = \Phalanx\WebSocket\CloseCode::Normal,
         string $reason = '',
     ): self {
         $payload = pack('n', $code->value) . $reason;
@@ -92,18 +92,18 @@ final class WsMessage
         return $frame;
     }
 
-    /** @return array{string, int, ?WsCloseCode} */
+    /** @return array{string, int, ?\Phalanx\WebSocket\CloseCode} */
     private static function parseFrame(Frame $frame): array
     {
         $opcode = $frame->opcode;
         $payload = $frame->data;
         $closeCode = null;
 
-        if ($opcode === SWOOLE_WEBSOCKET_OPCODE_CLOSE && strlen($payload) >= 2) {
-            $unpacked = unpack('n', substr($payload, 0, 2));
+        if ($opcode === SWOOLE_WEBSOCKET_OPCODE_CLOSE && strlen((string) $payload) >= 2) {
+            $unpacked = unpack('n', substr((string) $payload, 0, 2));
             if ($unpacked !== false) {
-                $closeCode = WsCloseCode::tryFrom((int) $unpacked[1]);
-                $payload = substr($payload, 2);
+                $closeCode = \Phalanx\WebSocket\CloseCode::tryFrom((int) $unpacked[1]);
+                $payload = substr((string) $payload, 2);
             }
         }
 

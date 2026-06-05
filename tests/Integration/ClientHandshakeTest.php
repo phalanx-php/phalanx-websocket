@@ -6,10 +6,10 @@ namespace Phalanx\WebSocket\Tests\Integration;
 
 use Phalanx\Scope\ExecutionScope;
 use Phalanx\Testing\PhalanxTestCase;
-use Phalanx\WebSocket\Client\WsClient;
+use Phalanx\WebSocket\Client;
 use Phalanx\WebSocket\Tests\Support\Rfc6455TestServer;
-use Phalanx\WebSocket\WebSocket;
-use Phalanx\WebSocket\WsCloseCode;
+use Phalanx\WebSocket\Facade;
+use Phalanx\WebSocket\CloseCode;
 use PHPUnit\Framework\Attributes\Test;
 use Swoole\Coroutine\Socket;
 
@@ -24,7 +24,7 @@ final class WsClientHandshakeTest extends PhalanxTestCase
     #[Test]
     public function handshakeYieldsFirstFrameAndClosesCleanly(): void
     {
-        $testApp = $this->testApp([], WebSocket::services());
+        $testApp = $this->testApp([], \Phalanx\WebSocket\Facade::services());
 
         $this->scope->run(static function (ExecutionScope $_scope) use ($testApp): void {
             $testApp->application->startup();
@@ -39,7 +39,7 @@ final class WsClientHandshakeTest extends PhalanxTestCase
                     Rfc6455TestServer::drainUntilClosed($conn, $serverScope, 30.0);
                 });
 
-                $client = $scope->service(WsClient::class);
+                $client = $scope->service(\Phalanx\WebSocket\Client::class);
                 $connection = $client->connect($scope, $server->url('/echo'));
 
                 try {
@@ -53,7 +53,7 @@ final class WsClientHandshakeTest extends PhalanxTestCase
                     self::assertTrue($first->isText, 'expected text opcode');
                     self::assertSame('phalanx-ws', $first->payload);
                 } finally {
-                    $connection->close(WsCloseCode::Normal, 'test_done');
+                    $connection->close(\Phalanx\WebSocket\CloseCode::Normal, 'test_done');
                     self::assertTrue($server->awaitDone(), 'server fixture did not signal done within 2s');
                 }
             } finally {

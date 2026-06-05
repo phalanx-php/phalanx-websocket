@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace Phalanx\WebSocket\Tests\Integration;
 
 use Closure;
-use Phalanx\WebSocket\WsConnection;
-use Phalanx\WebSocket\WsGateway;
-use Phalanx\WebSocket\WsMessage;
+use Phalanx\WebSocket\Connection;
+use Phalanx\WebSocket\Gateway;
+use Phalanx\WebSocket\Message;
 use Phalanx\Testing\PhalanxTestCase;
 use PHPUnit\Framework\Attributes\Test;
 
 final class WsGatewayBroadcastTest extends PhalanxTestCase
 {
-    private WsGateway $gateway;
+    private \Phalanx\WebSocket\Gateway $gateway;
 
     #[Test]
     public function registerAndCount(): void
@@ -52,7 +52,7 @@ final class WsGatewayBroadcastTest extends PhalanxTestCase
             $gateway->register($conn2);
             $gateway->register($conn3);
 
-            $gateway->broadcast(WsMessage::text('hello all'));
+            $gateway->broadcast(\Phalanx\WebSocket\Message::text('hello all'));
 
             self::assertOutboundContains($conn1, 'hello all');
             self::assertOutboundContains($conn2, 'hello all');
@@ -72,7 +72,7 @@ final class WsGatewayBroadcastTest extends PhalanxTestCase
             $gateway->register($conn1);
             $gateway->register($conn2);
 
-            $gateway->broadcast(WsMessage::text('not for you'), exclude: $conn1);
+            $gateway->broadcast(\Phalanx\WebSocket\Message::text('not for you'), exclude: $conn1);
 
             self::assertOutboundEmpty($conn1);
             self::assertOutboundContains($conn2, 'not for you');
@@ -96,7 +96,7 @@ final class WsGatewayBroadcastTest extends PhalanxTestCase
             $gateway->subscribe($conn1, 'room:lobby');
             $gateway->subscribe($conn2, 'room:lobby');
 
-            $gateway->publish('room:lobby', WsMessage::text('lobby msg'));
+            $gateway->publish('room:lobby', \Phalanx\WebSocket\Message::text('lobby msg'));
 
             self::assertOutboundContains($conn1, 'lobby msg');
             self::assertOutboundContains($conn2, 'lobby msg');
@@ -119,7 +119,7 @@ final class WsGatewayBroadcastTest extends PhalanxTestCase
             $gateway->subscribe($conn1, 'chat');
             $gateway->subscribe($conn2, 'chat');
 
-            $gateway->publish('chat', WsMessage::text('echo excluded'), exclude: $conn1);
+            $gateway->publish('chat', \Phalanx\WebSocket\Message::text('echo excluded'), exclude: $conn1);
 
             self::assertOutboundEmpty($conn1);
             self::assertOutboundContains($conn2, 'echo excluded');
@@ -142,7 +142,7 @@ final class WsGatewayBroadcastTest extends PhalanxTestCase
 
             self::assertSame(0, $gateway->topicCount('alerts'));
 
-            $gateway->publish('alerts', WsMessage::text('missed'));
+            $gateway->publish('alerts', \Phalanx\WebSocket\Message::text('missed'));
             self::assertOutboundEmpty($conn);
         });
     }
@@ -166,7 +166,7 @@ final class WsGatewayBroadcastTest extends PhalanxTestCase
     #[Test]
     public function publishToEmptyTopicIsNoop(): void
     {
-        $this->gateway->publish('nonexistent', WsMessage::text('void'));
+        $this->gateway->publish('nonexistent', \Phalanx\WebSocket\Message::text('void'));
         $this->assertSame(0, $this->gateway->topicCount('nonexistent'));
     }
 
@@ -184,7 +184,7 @@ final class WsGatewayBroadcastTest extends PhalanxTestCase
 
             $conn1->close();
 
-            $gateway->broadcast(WsMessage::text('after close'));
+            $gateway->broadcast(\Phalanx\WebSocket\Message::text('after close'));
 
             self::assertOutboundContains($conn2, 'after close');
         });
@@ -192,12 +192,12 @@ final class WsGatewayBroadcastTest extends PhalanxTestCase
 
     protected function setUp(): void
     {
-        $this->gateway = new WsGateway();
+        $this->gateway = new \Phalanx\WebSocket\Gateway();
     }
 
-    private static function createConnection(): WsConnection
+    private static function createConnection(): \Phalanx\WebSocket\Connection
     {
-        return new WsConnection(uniqid('plx_ws_'));
+        return new \Phalanx\WebSocket\Connection(uniqid('plx_ws_'));
     }
 
     /**
@@ -217,21 +217,21 @@ final class WsGatewayBroadcastTest extends PhalanxTestCase
      * Caller is already inside a managed Phalanx test scope. Drain helpers
      * below assume that and call complete()+consume directly.
      */
-    private static function assertOutboundContains(WsConnection $conn, string $expected): void
+    private static function assertOutboundContains(\Phalanx\WebSocket\Connection $conn, string $expected): void
     {
         $msg = self::drainOneFromOutbound($conn);
         self::assertNotNull($msg, 'Expected outbound message but channel was empty');
         self::assertSame($expected, $msg->payload);
     }
 
-    private static function assertOutboundEmpty(WsConnection $conn): void
+    private static function assertOutboundEmpty(\Phalanx\WebSocket\Connection $conn): void
     {
         $conn->outbound->complete();
 
-        /** @var list<WsMessage> $messages */
+        /** @var list<\Phalanx\WebSocket\Message> $messages */
         $messages = [];
         foreach ($conn->outbound->consume() as $msg) {
-            if ($msg instanceof WsMessage && !$msg->isClose) {
+            if ($msg instanceof \Phalanx\WebSocket\Message && !$msg->isClose) {
                 $messages[] = $msg;
             }
         }
@@ -242,12 +242,12 @@ final class WsGatewayBroadcastTest extends PhalanxTestCase
         );
     }
 
-    private static function drainOneFromOutbound(WsConnection $conn): ?WsMessage
+    private static function drainOneFromOutbound(\Phalanx\WebSocket\Connection $conn): ?\Phalanx\WebSocket\Message
     {
         $conn->outbound->complete();
 
         foreach ($conn->outbound->consume() as $msg) {
-            if ($msg instanceof WsMessage && !$msg->isClose) {
+            if ($msg instanceof \Phalanx\WebSocket\Message && !$msg->isClose) {
                 return $msg;
             }
         }

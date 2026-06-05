@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Phalanx\WebSocket;
 
-enum WsCloseCode: int
+enum CloseCode: int
 {
     case Normal = 1000;
     case GoingAway = 1001;

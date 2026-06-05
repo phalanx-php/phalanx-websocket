@@ -6,6 +6,6 @@ namespace Phalanx\WebSocket\Server;
 
 use RuntimeException;
 
-final class WsServerException extends RuntimeException
+final class Exception extends RuntimeException
 {
 }

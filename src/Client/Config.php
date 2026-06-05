@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Phalanx\WebSocket\Client;
 
-final class WsClientConfig
+final class Config
 {
     public function __construct(
         private(set) float $connectTimeout = 5.0,
